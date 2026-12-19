@@ -19,6 +19,8 @@ header p{margin:6px 0 0;color:var(--soft)}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .lcd{background:#0d1a12;color:#8dffb0;font:700 15px/1 "Courier New",monospace;padding:10px 14px;border-radius:10px;box-shadow:inset 0 0 12px #000;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .count{font:800 22px "Baloo 2";color:var(--gold)}
+.tap{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:var(--pink);color:#fff;font-weight:700;text-align:center;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.03)}}
 .spot{margin:0 0 12px;border-radius:12px;overflow:hidden;height:80px;background:#000}.spot iframe{display:block;width:100%;height:80px;border:0}
 .stage{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:1;background:var(--deep)}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -96,6 +98,7 @@ li.on .disc{opacity:1;background:radial-gradient(circle,var(--gold) 0 18%,#111 2
       <div class="count" id="count">0/0</div>
     </div>
     <div id="spot" class="spot" hidden><div id="player"></div></div>
+    <div id="tap" class="tap" hidden>👆 Toca ▶ en el reproductor para escuchar la canción</div>
     <div class="stage">
       <canvas id="cv" width="600" height="600" aria-label="Tablero del juego"></canvas>
       <div class="toast" id="toast"></div>
@@ -266,15 +269,20 @@ function turn(x, y) {
 }
 
 /* Spotify */
-let ctrl = null;
+let ctrl = null, paused = true, tapT;
 window.onSpotifyIframeApiReady = API => {
   $('spot').hidden = false;
-  API.createController($('player'), {uri: 'spotify:playlist:' + PLAYLIST.split('/playlist/')[1].split('?')[0], width: '100%', height: 80}, c => { ctrl = c; });
+  API.createController($('player'), {uri: 'spotify:playlist:' + PLAYLIST.split('/playlist/')[1].split('?')[0], width: '100%', height: 80}, c => {
+    ctrl = c;
+    c.addListener('playback_update', e => { paused = e.data.isPaused; if (!paused) $('tap').hidden = true; });
+  });
 };
 function playSong(s) {
   if (!ctrl) return;
   if (!s.id) { toast(`♪ ${s.t}: tócala con ▶ en la lista`); return; }
   try { ctrl.loadUri('spotify:track:' + s.id); setTimeout(() => { try { ctrl.play(); } catch(e) {} }, 500); } catch(e) {}
+  paused = true; clearTimeout(tapT);
+  tapT = setTimeout(() => { if (paused) $('tap').hidden = false; }, 2000);
 }
 
 /* skins */
